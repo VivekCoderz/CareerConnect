@@ -30,6 +30,7 @@ const AdminSupportTickets = lazyWithRetry(() => import("./pages/admin/AdminSuppo
 const AdminNotifications = lazyWithRetry(() => import("./pages/admin/AdminNotifications"));
 const AdminSettings = lazyWithRetry(() => import("./pages/admin/AdminSettings"));
 const AdminSentryTest = lazyWithRetry(() => import("./pages/admin/AdminSentryTest"));
+const AdminProgramEnquiries = lazyWithRetry(() => import("./pages/admin/AdminProgramEnquiries"));
 
 // Global Rate Limit Warning Modal
 import RateLimitWarningModal from "./components/RateLimitWarningModal";
@@ -532,6 +533,8 @@ function AppRoutes() {
                 <Route path="/admin/companies" element={<AdminCompanies />} />
                 <Route path="/admin/company-admins" element={<AdminCompanyAdmins />} />
                 <Route path="/admin/support-tickets" element={<AdminSupportTickets />} />
+                {/* C15: career programme enquiries */}
+                {FEATURES.programs && <Route path="/admin/program-enquiries" element={<AdminProgramEnquiries />} />}
                 {/* Monitoring check (I08): sends test errors to Sentry */}
                 <Route path="/admin/sentry-test" element={<AdminSentryTest />} />
               </Route>
