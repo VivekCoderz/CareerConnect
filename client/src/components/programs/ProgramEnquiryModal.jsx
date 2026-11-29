@@ -69,14 +69,16 @@ export default function ProgramEnquiryModal({ program, onClose }) {
   const [notice, setNotice] = useState("");
   const [sending, setSending] = useState(false);
   const [reference, setReference] = useState("");
+  // Bumped on every rejected submit; the effect below then focuses the first invalid field.
+  const [failedSubmits, setFailedSubmits] = useState(0);
   const dialogRef = useRef(null);
 
-  // Focus the dialog, keep the page behind it still, close on Escape, and give focus back.
+  // Focus the first field, keep the page behind still, close on Escape, and give focus back.
   useEffect(() => {
     const opener = document.activeElement;
     const { overflow } = document.body.style;
     document.body.style.overflow = "hidden";
-    dialogRef.current?.querySelector("input, button")?.focus();
+    dialogRef.current?.querySelector("form input")?.focus();
     const onKey = (e) => {
       if (e.key === "Escape") onClose();
     };
@@ -87,6 +89,12 @@ export default function ProgramEnquiryModal({ program, onClose }) {
       opener?.focus?.();
     };
   }, [onClose]);
+
+  // Runs after the errors have rendered, so aria-invalid is already on the fields. Keyed on
+  // failed submits, not on errors, so clearing an error while typing never moves focus.
+  useEffect(() => {
+    if (failedSubmits) dialogRef.current?.querySelector('[aria-invalid="true"]')?.focus();
+  }, [failedSubmits]);
 
   const update = (field, value) => {
     setForm((prev) => ({ ...prev, [field]: value }));
@@ -99,7 +107,7 @@ export default function ProgramEnquiryModal({ program, onClose }) {
     setErrors(found);
     setNotice("");
     if (Object.keys(found).length) {
-      dialogRef.current?.querySelector('[aria-invalid="true"]')?.focus();
+      setFailedSubmits((n) => n + 1);
       return;
     }
 
@@ -125,7 +133,10 @@ export default function ProgramEnquiryModal({ program, onClose }) {
     } catch (err) {
       const { status, data } = err.response || {};
       if (status === 409) setNotice(data?.message || "You already have an open enquiry for this programme. Our team will call you soon.");
-      else if (status === 400 && data?.field && data.field in form) setErrors({ [data.field]: data.message });
+      else if (status === 400 && data?.field && data.field in form) {
+        setErrors({ [data.field]: data.message });
+        setFailedSubmits((n) => n + 1);
+      }
       else if (status === 429) setNotice("Too many enquiries from this connection. Please try again in a little while.");
       else setNotice(data?.message || "We couldn't send your enquiry. Please try again.");
     } finally {
