@@ -70,7 +70,7 @@ const DashboardHeader = ({
           </div>
 
           {/* Internshala-style Category Discovery Menu */}
-          <div className="hidden md:block pl-2">
+          <div className="hidden md:flex items-center gap-2 pl-2">
             <InternshipDiscoveryMenu studentCity={profile?.location?.city || ""} />
             <ProgramsMenu />
           </div>

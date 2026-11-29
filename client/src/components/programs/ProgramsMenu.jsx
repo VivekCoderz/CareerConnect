@@ -10,7 +10,9 @@ import { PROGRAMS } from "../../pages/programs/programList";
 const DEFAULT_BUTTON =
   "flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl border border-slate-200 hover:border-blue-300 text-xs font-bold text-slate-700 hover:text-blue-600 bg-white hover:bg-blue-50/40 transition shadow-2xs";
 
-export default function ProgramsMenu({ buttonClassName, label = "Courses" }) {
+// align="right" opens the panel from the trigger's right edge, for triggers near the right
+// of a navbar (e.g. the programme pages), so the panel stays on screen.
+export default function ProgramsMenu({ buttonClassName, label = "Courses", align = "left" }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
 
@@ -48,7 +50,7 @@ export default function ProgramsMenu({ buttonClassName, label = "Courses" }) {
       </button>
 
       {open && (
-        <div className="absolute left-0 mt-2 w-[min(440px,92vw)] bg-white rounded-2xl border border-slate-200 shadow-2xl z-50 p-3">
+        <div className={`absolute ${align === "right" ? "right-0" : "left-0"} mt-2 w-[min(440px,92vw)] bg-white rounded-2xl border border-slate-200 shadow-2xl z-50 p-3`}>
           <p className="px-3 pt-1 pb-2 text-[11px] font-bold uppercase tracking-wider text-amber-700">Career Accelerator Programmes</p>
           <ul className="m-0 p-0 list-none flex flex-col">
             {PROGRAMS.map((p) => (
