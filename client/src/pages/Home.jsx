@@ -4,6 +4,7 @@ import { useSelector } from "react-redux";
 import InternshipDiscoveryMenu from "../components/internships/InternshipDiscoveryMenu";
 import JobDiscoveryMenu from "../components/jobs/JobDiscoveryMenu";
 import ProgramsMenu from "../components/programs/ProgramsMenu";
+import HomeProgramsSection from "../components/programs/HomeProgramsSection";
 import { getDashboardPath } from "../utils/dashboardRedirect";
 import internshipService from "../services/internshipService";
 import jobService from "../services/jobService";
@@ -378,6 +379,9 @@ const Home = () => {
         </div>
       </section>
       )}
+
+      {/* ================= CAREER PROGRAMMES (C07; behind the programmes flag) ================= */}
+      <HomeProgramsSection />
 
       {/* ================= FEATURES ================= */}
       <section className="pb-16 lg:pb-24">
