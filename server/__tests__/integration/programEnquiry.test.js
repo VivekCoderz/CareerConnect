@@ -91,7 +91,7 @@ describe("POST /api/programs/:slug/enquiry (C10)", () => {
       const { user, token } = await createUserWithToken({ email: "logged.in@gmail.com", phone: "9123456780" });
       const res = await request(app)
         .post(URL)
-        .set("Authorization", `Bearer ${token}`)
+        .set("Cookie", `token=${token}`)
         .send(validEnquiry({ name: "", email: "", phone: "", countryCode: "", college: "", degree: "", city: "" }));
       expect(res.status).toBe(201);
       const saved = await ProgramEnquiry.findOne({ reference: res.body.reference }).lean();
@@ -109,7 +109,7 @@ describe("POST /api/programs/:slug/enquiry (C10)", () => {
 
     it("keeps what the student typed over the account", async () => {
       const { token } = await createUserWithToken({ email: "typed.over@gmail.com" });
-      const res = await request(app).post(URL).set("Authorization", `Bearer ${token}`).send(validEnquiry({ city: "Nagpur" }));
+      const res = await request(app).post(URL).set("Cookie", `token=${token}`).send(validEnquiry({ city: "Nagpur" }));
       expect(res.status).toBe(201);
       const saved = await ProgramEnquiry.findOne({ reference: res.body.reference }).lean();
       expect(saved.city).toBe("Nagpur");
@@ -117,7 +117,7 @@ describe("POST /api/programs/:slug/enquiry (C10)", () => {
     });
 
     it("treats a bad token as a visitor instead of failing", async () => {
-      const res = await request(app).post(URL).set("Authorization", "Bearer not-a-token").send(validEnquiry());
+      const res = await request(app).post(URL).set("Cookie", "token=not-a-token").send(validEnquiry());
       expect(res.status).toBe(201);
       const saved = await ProgramEnquiry.findOne({ reference: res.body.reference }).lean();
       expect(saved.user).toBeNull();

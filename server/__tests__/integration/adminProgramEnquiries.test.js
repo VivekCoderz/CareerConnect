@@ -14,7 +14,7 @@ const { createUserWithToken } = require("../helpers/createTestUser");
 const BASE = "/api/admin/program-enquiries";
 let seq = 0;
 const uniq = (label) => `${label}${Date.now()}${++seq}`;
-const as = (token, method, path) => request(app)[method](path).set("Authorization", `Bearer ${token}`);
+const as = (token, method, path) => request(app)[method](path).set("Cookie", `token=${token}`);
 
 const superAdmin = () => createUserWithToken({ email: `${uniq("root")}@gmail.com`, role: "SUPER_ADMIN", userType: "admin" });
 
