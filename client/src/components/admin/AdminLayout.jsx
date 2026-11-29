@@ -21,7 +21,9 @@ import {
   Sparkles,
   RefreshCw,
   LifeBuoy,
+  Inbox,
 } from "lucide-react";
+import { FEATURES } from "../../config/features";
 
 // Pending-alert count beside a sidebar item.
 const NavBadge = ({ count, active }) => (
@@ -121,6 +123,8 @@ export const AdminShell = () => {
         { label: "Applications", path: "/admin/applications", icon: FileSpreadsheet },
         { label: "Reports", path: "/admin/reports", icon: BarChart3 },
         { label: "Support Tickets", path: "/admin/support-tickets", icon: LifeBuoy },
+        // C15: career programme enquiries, shown with the programmes flag.
+        ...(FEATURES.programs ? [{ label: "Programme Enquiries", path: "/admin/program-enquiries", icon: Inbox }] : []),
         { label: "Settings", path: "/admin/settings", icon: Settings },
       ]
     : [
