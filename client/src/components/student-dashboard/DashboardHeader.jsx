@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { Link } from "react-router-dom";
 import InternshipDiscoveryMenu from "../internships/InternshipDiscoveryMenu";
+import ProgramsMenu from "../programs/ProgramsMenu";
 
 const DashboardHeader = ({
   user,
@@ -69,8 +70,9 @@ const DashboardHeader = ({
           </div>
 
           {/* Internshala-style Category Discovery Menu */}
-          <div className="hidden md:block pl-2">
+          <div className="hidden md:flex items-center gap-2 pl-2">
             <InternshipDiscoveryMenu studentCity={profile?.location?.city || ""} />
+            <ProgramsMenu />
           </div>
         </div>
 
