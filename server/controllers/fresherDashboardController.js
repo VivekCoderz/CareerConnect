@@ -16,7 +16,7 @@ const {
   profileStrength,
   skillScoreFor,
 } = require("../utils/fresherPreferences");
-const { hasPreferences, scoredJobs, matchCounts, toCard, isMatch } = require("../services/fresherJobMatch");
+const { hasPreferences, scoredJobs, matchCounts, toCard, recommendedList } = require("../services/fresherJobMatch");
 
 const MAX_LIMIT = 50;
 
@@ -113,18 +113,22 @@ module.exports.getRecommendedJobs = async (req, res, next) => {
 
     // Without preferences there is nothing to match on: show the newest fresher jobs.
     const scored = await scoredJobs({ prefs, skills: profileSkills(profile), type });
-    const list = noPreferences
-      ? scored.sort((a, b) => new Date(b.job.createdAt) - new Date(a.job.createdAt))
-      : scored.filter(isMatch);
+    const { list, relaxed } = noPreferences
+      ? { list: [...scored].sort((a, b) => new Date(b.job.createdAt) - new Date(a.job.createdAt)), relaxed: false }
+      : recommendedList(scored);
 
     const total = list.length;
     const pageItems = list.slice((page - 1) * limit, page * limit);
     const jobs = pageItems.map((item) => toCard(item, { withScore: !noPreferences }));
 
-    const appliedIds = new Set(
-      (await Application.find({ candidateId: req.user._id, jobId: { $in: jobs.map((j) => j._id) } }).distinct("jobId"))
-        .map(String)
-    );
+    const ids = jobs.map((j) => j._id);
+    const applied = await Application.find({
+      candidateId: req.user._id,
+      $or: [{ jobId: { $in: ids } }, { internshipId: { $in: ids } }],
+    })
+      .select("jobId internshipId")
+      .lean();
+    const appliedIds = new Set(applied.flatMap((a) => [a.jobId, a.internshipId]).filter(Boolean).map(String));
     jobs.forEach((job) => { job.hasApplied = appliedIds.has(job.id); });
 
     return res.status(200).json({
@@ -137,6 +141,8 @@ module.exports.getRecommendedJobs = async (req, res, next) => {
         totalPages: Math.ceil(total / limit),
         hasMore: page * limit < total,
         noPreferences,
+        // Nothing fits the fresher's job type and place, so these are the closest matches.
+        relaxed,
       },
     });
   } catch (error) {

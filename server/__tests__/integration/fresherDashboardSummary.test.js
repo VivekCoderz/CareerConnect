@@ -124,7 +124,7 @@ describe("GET /api/dashboard/summary", () => {
     }).expect(200);
 
     const fresh = await createTestJob(employer.user._id, { title: "Full Stack Developer", workMode: "Remote" });
-    await createTestJob(employer.user._id, { title: "Full Stack Engineer", createdAt: daysAgo(20) });
+    await createTestJob(employer.user._id, { title: "Full Stack Engineer", workMode: "Remote", createdAt: daysAgo(20) });
     await createTestJob(employer.user._id, {
       title: "Senior Full Stack Developer", experience: { minYears: 5, level: "Senior (5+ yrs)" },
     });
@@ -215,8 +215,7 @@ describe("GET /api/jobs/recommended", () => {
       title: "MERN Full Stack Developer", requiredSkills: ["React", "Node.js", "MongoDB", "SQL"], createdAt: daysAgo(3),
     });
     const skillsOnly = await createTestJob(employer.user._id, {
-      title: "Software Engineer", requiredSkills: ["SQL", "Express", "React", "MongoDB"], employmentType: "Internship",
-      location: "Delhi", city: "Delhi", workMode: "On-site",
+      title: "Software Engineer", requiredSkills: ["SQL", "Express", "React", "MongoDB"],
     });
     // Only two Full Stack skills (SQL isn't one), so not for this fresher.
     await createTestJob(employer.user._id, {
@@ -236,8 +235,9 @@ describe("GET /api/jobs/recommended", () => {
     expect(total).toBe(2); // data engineer and accountant aren't the role; the junior job isn't fresher-eligible
     expect(jobs[0]).toMatchObject({ id: String(best._id), matchScore: 100, hasApplied: false });
     expect(jobs[0].matchedSkills).toEqual(["React", "Node.js", "MongoDB", "SQL"]);
-    // Skills cap at 30 (SQL from the profile; Express, React, MongoDB from MERN), nothing else.
-    expect(jobs[1]).toMatchObject({ id: String(skillsOnly._id), matchScore: 30 });
+    // Four skills cap at 30 (SQL from the profile; Express, React, MongoDB from MERN), plus
+    // Full-time 15 and Bangalore 15; no role points.
+    expect(jobs[1]).toMatchObject({ id: String(skillsOnly._id), matchScore: 60 });
   });
 
   test("only jobs for the fresher's role: job type, remote and generic skills don't make a match", async () => {
