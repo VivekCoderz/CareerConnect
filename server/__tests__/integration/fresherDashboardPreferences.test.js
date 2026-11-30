@@ -87,6 +87,31 @@ describe("fresher dashboard: preferences and internships", () => {
     expect(jobs.map((j) => j.id)).not.toContain(String(elsewhere._id));
   });
 
+  test("the listing pool is queried once per chip while cached, for every fresher", async () => {
+    const { clearPoolCache } = require("../../services/fresherJobMatch");
+    const Job = require("../../models/Job");
+    await createTestJob(employer.user._id, { title: "React Developer", ...PANIPAT });
+    const other = await createUserWithToken({ userType: "fresher", fullName: "Ravi Kumar" });
+    await savePreferences(other, WEB_DEV).expect(200);
+
+    process.env.FRESHER_POOL_CACHE_MS = "60000";
+    clearPoolCache();
+    const find = jest.spyOn(Job, "find");
+    try {
+      await Promise.all([recommended(fresher).expect(200), summary(fresher).expect(200)]);
+      const second = (await recommended(other).expect(200)).body.data;
+      expect(second.total).toBe(1);
+      expect(find).toHaveBeenCalledTimes(1);
+
+      await recommended(fresher, "?type=remote").expect(200);
+      expect(find).toHaveBeenCalledTimes(2);
+    } finally {
+      find.mockRestore();
+      delete process.env.FRESHER_POOL_CACHE_MS;
+      clearPoolCache();
+    }
+  });
+
   test("when nothing fits, the closest matches are shown and flagged as relaxed", async () => {
     const paris = await createTestJob(employer.user._id, {
       title: "React Developer", location: "Paris, France", city: "Paris", workMode: "On-site",

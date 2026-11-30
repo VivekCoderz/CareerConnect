@@ -134,7 +134,7 @@ const newestOpen = (Model, query, fields) =>
  * Open fresher jobs plus open internships (a separate collection) for a chip. Each listing
  * says which collection it is in, so its card links to /jobs/:id or /internships/:id.
  */
-const loadPool = async (chip) => {
+const queryPool = async (chip) => {
   const jobQuery = openListingQuery({ $and: [FRESHER_ELIGIBLE], ...(TYPE_FILTERS[chip] || {}) });
   const internshipFilter = INTERNSHIP_FILTERS[chip];
 
@@ -147,6 +147,31 @@ const loadPool = async (chip) => {
     ...internships.map((internship) => ({ ...internship, employmentType: "Internship", opportunityType: "Internship" })),
   ];
 };
+
+// The pool is the same for every fresher (only the scoring is theirs), so each chip's pool
+// is kept for a minute: switching chips, or the banner and the list loading together,
+// doesn't query the listings again. A new listing shows up within a minute. Tests get no
+// cache unless they set FRESHER_POOL_CACHE_MS. Callers must not change the listings.
+const poolCacheMs = () =>
+  Number(process.env.FRESHER_POOL_CACHE_MS ?? (process.env.NODE_ENV === "test" ? 0 : 60 * 1000));
+const poolCache = new Map();
+
+const loadPool = (chip) => {
+  const ttl = poolCacheMs();
+  if (!ttl) return queryPool(chip);
+  const cached = poolCache.get(chip);
+  if (cached && Date.now() - cached.at < ttl) return cached.pool;
+
+  // Requests that arrive together share one query; a failed query isn't kept.
+  const pool = queryPool(chip);
+  poolCache.set(chip, { at: Date.now(), pool });
+  pool.catch(() => {
+    if (poolCache.get(chip)?.pool === pool) poolCache.delete(chip);
+  });
+  return pool;
+};
+
+const clearPoolCache = () => poolCache.clear();
 
 /**
  * The fresher's scored pool, best match first, then newest. `fits` says whether a listing
@@ -214,6 +239,7 @@ module.exports = {
   isMatch,
   fitsPreferences,
   recommendedList,
+  clearPoolCache,
   isSeniorTitle,
   matchContext,
   scoreJob,

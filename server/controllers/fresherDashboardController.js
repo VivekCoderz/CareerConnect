@@ -37,11 +37,14 @@ const preferencesOf = (profile) => {
  * `preferences` existed is filled once from its old fields and the signup interests.
  */
 const loadProfile = async (user) => {
-  const profile = await FresherProfile.findOneAndUpdate(
-    { userId: user._id },
-    { $setOnInsert: { userId: user._id } },
-    { upsert: true, new: true, setDefaultsOnInsert: true }
-  );
+  // A plain read on every visit; the upsert (a write) only runs the first time.
+  const profile =
+    (await FresherProfile.findOne({ userId: user._id })) ||
+    (await FresherProfile.findOneAndUpdate(
+      { userId: user._id },
+      { $setOnInsert: { userId: user._id } },
+      { upsert: true, new: true, setDefaultsOnInsert: true }
+    ));
   if (!profile.preferencesSyncedAt) {
     const { set } = backfillPreferencesUpdate(profile, user);
     await FresherProfile.updateOne(

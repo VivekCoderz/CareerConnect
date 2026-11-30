@@ -263,7 +263,8 @@ const FresherRecommendedJobs = ({ refreshKey = 0, appliedJobIds = new Set(), onA
         ))}
       </div>
 
-      {loading ? (
+      {/* Skeletons only on the first load; a chip change keeps the old cards, dimmed. */}
+      {loading && jobs.length === 0 ? (
         <div className="grid grid-cols-1 gap-3">
           {[0, 1, 2].map((i) => <JobCardSkeleton key={i} />)}
         </div>
@@ -298,7 +299,10 @@ const FresherRecommendedJobs = ({ refreshKey = 0, appliedJobIds = new Set(), onA
               Aapki job type aur location se exact match nahi mila. Ye sabse close matches hain.
             </p>
           )}
-          <div className="grid grid-cols-1 gap-3">
+          <div
+            className={`grid grid-cols-1 gap-3 transition-opacity ${loading ? "pointer-events-none opacity-50" : ""}`}
+            aria-busy={loading}
+          >
             {jobs.map((job) => (
               <JobCard
                 key={job.id}
