@@ -141,6 +141,10 @@ describe("GET /api/dashboard/summary", () => {
     expect(data.profileCompletion).toBe(86);
     expect(data.nextStep).toBe("resumeUrl");
     expect(data.nextStepHint).toBe("Resume upload karo, 100% ho jayega");
+
+    // The profile page shows the same number, not how far through its steps the user is.
+    const profile = (await request(app).get("/api/fresher/profile").set(auth(fresher)).expect(200)).body;
+    expect(profile.profileStrength).toBe(86);
   });
 
   test("hint names the next missing field with the percentage it reaches", () => {
