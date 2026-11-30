@@ -660,7 +660,15 @@ module.exports.getFresherDashboard = async (req, res, next) => {
       ROLE_SKILL_BENCHMARKS[targetRole] ||
       ROLE_SKILL_BENCHMARKS["Full Stack Developer"];
 
+    // One entry per skill, so a skill saved in two categories (or as a primary skill) counts once.
     const allProfileSkills = [];
+    const seenSkills = new Set();
+    const addSkill = (name) => {
+      const key = normalizeSkill(name);
+      if (!key || seenSkills.has(key)) return;
+      seenSkills.add(key);
+      allProfileSkills.push(name);
+    };
     const skillCategories = [
       "programmingLanguages",
       "frameworks",
@@ -670,14 +678,10 @@ module.exports.getFresherDashboard = async (req, res, next) => {
       "softSkills",
     ];
     skillCategories.forEach((cat) => {
-      (profile?.skills?.[cat] || []).forEach((s) =>
-        allProfileSkills.push(s.name),
-      );
+      (profile?.skills?.[cat] || []).forEach((s) => addSkill(s?.name));
     });
     if (Array.isArray(profile.primarySkills)) {
-      profile.primarySkills.forEach((s) => {
-        if (!allProfileSkills.includes(s)) allProfileSkills.push(s);
-      });
+      profile.primarySkills.forEach(addSkill);
     }
 
     // Normalised comparison: React.js counts as React (T03)
@@ -931,7 +935,9 @@ module.exports.getFresherDashboard = async (req, res, next) => {
         jobReadiness: readiness,
         careerTarget,
         skillDevelopment: {
+          // The chips show the first 10; the heading uses the real total, like the Experience card.
           userSkills: allProfileSkills.slice(0, 10),
+          totalSkills: allProfileSkills.length,
           recommendedSkills,
         },
         recommendedCourses,
