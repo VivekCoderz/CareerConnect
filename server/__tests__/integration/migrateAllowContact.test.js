@@ -9,6 +9,7 @@ const FIXED_TIME = new Date("2026-01-15T10:00:00Z");
 const insertProfile = async (recruiterPreferences, extra = {}) => {
   const doc = {
     userId: new mongoose.Types.ObjectId(),
+    candidateType: "professional", // all candidate types share the candidateprofiles collection
     professionalHeadline: "Fake Headline For Tests",
     currentEmployment: { company: "Fake Corp", jobTitle: "Fake Engineer" },
     ...(recruiterPreferences ? { recruiterPreferences } : {}),

@@ -220,6 +220,7 @@ describe("migrate-allowcontact-false: re-runs", () => {
   const insert = async (allowContact, createdAt = OLD_TIME) => {
     const { insertedId } = await ProfessionalProfile.collection.insertOne({
       userId: new mongoose.Types.ObjectId(),
+      candidateType: "professional",
       professionalHeadline: "Fake Headline For Rerun Tests",
       recruiterPreferences: { allowContact },
       createdAt,

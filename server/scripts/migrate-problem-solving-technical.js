@@ -46,8 +46,11 @@ const get = (doc, path) => path.split(".").reduce((v, key) => v?.[key], doc) || 
 async function migrateProblemSolving({ apply = false, log = console.log } = {}) {
   const summary = {};
   for (const { label, Model, soft, technical, nameField } of TARGETS) {
+    // All candidate types share one collection (candidateprofiles), so a raw query must
+    // name the type, or the fresher pass would also move professionals' skills.
+    const candidateType = Model.schema.discriminatorMapping.value;
     const profiles = await Model.collection
-      .find({ [nameField]: NAME_PATTERN }, { projection: { [soft]: 1, [technical]: 1 } })
+      .find({ candidateType, [nameField]: NAME_PATTERN }, { projection: { [soft]: 1, [technical]: 1 } })
       .toArray();
 
     let matched = 0;

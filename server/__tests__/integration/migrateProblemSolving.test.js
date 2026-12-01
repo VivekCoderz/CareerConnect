@@ -11,6 +11,8 @@ const FIXED_TIME = new Date("2026-01-15T10:00:00Z");
 const insert = async (Model, fields) => {
   const { insertedId } = await Model.collection.insertOne({
     userId: new mongoose.Types.ObjectId(),
+    // All candidate types share the candidateprofiles collection; the type tells them apart.
+    candidateType: Model.schema.discriminatorMapping.value,
     createdAt: FIXED_TIME,
     updatedAt: FIXED_TIME,
     ...fields,
