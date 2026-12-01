@@ -98,7 +98,9 @@ const corsOptions = {
       return callback(null, true);
     }
 
-    return callback(new Error(`Not allowed by CORS: ${origin}`));
+    const corsError = new Error(`Not allowed by CORS: ${origin}`);
+    corsError.code = "CORS_NOT_ALLOWED";
+    return callback(corsError);
   },
 
   credentials: true,
@@ -238,6 +240,10 @@ app.use((req, res) => {
 app.use((err, req, res, next) => {
   if (res.headersSent) {
     return next(err);
+  }
+  // A site that is not on the CORS list is refused (403), not a server error.
+  if (err.code === "CORS_NOT_ALLOWED") {
+    return res.status(403).json({ success: false, message: "Origin not allowed" });
   }
   if (err.code === 11000) {
     const keys = err.keyPattern || err.keyValue || {};

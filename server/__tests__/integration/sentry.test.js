@@ -68,7 +68,8 @@ describe("I08 Sentry error capture", () => {
     it("does not report rejected CORS origins", async () => {
       const res = await request(app).get("/api/jobs").set("Origin", "https://evil.example.com");
 
-      expect(res.statusCode).toBe(500);
+      expect(res.statusCode).toBe(403);
+      expect(res.body).toEqual({ success: false, message: "Origin not allowed" });
       expect(capture).not.toHaveBeenCalled();
     });
   });
