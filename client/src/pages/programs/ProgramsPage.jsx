@@ -53,7 +53,7 @@ export default function ProgramsPage() {
           </div>
         </section>
 
-        <section className="max-w-6xl mx-auto px-4 sm:px-6 pb-16 lg:pb-24 flex flex-col gap-6">
+        <section className="max-w-6xl mx-auto px-4 sm:px-6 pt-8 lg:pt-10 pb-16 lg:pb-24 flex flex-col gap-6">
           <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by track">
             <button type="button" className={chipClass(!track)} aria-pressed={!track} onClick={() => setTrack("")}>
               All programmes
