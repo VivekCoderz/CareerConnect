@@ -1,6 +1,8 @@
 # API hosting on AWS Lightsail
 
-The API moves from Render to one AWS Lightsail server in Mumbai (agreed by Ram Mohan sir on 1 Dec 2026). Production and staging run on the same server, each from its own checkout. The website stays on Cloudflare Pages and the database on MongoDB Atlas.
+Live since 1 Dec 2026: instance `e2job-api`, static IP `65.2.230.125`, Mumbai (ap-south-1a), 2 GB plan at a fixed $12 a month (plus 18% GST). Automatic snapshots are off to keep the bill at $12, and a $12 monthly budget alert emails Ram Mohan sir and Vivek. The bill is paid by card AutoPay.
+
+The API moved from Render to this server (agreed by Ram Mohan sir on 1 Dec 2026). Production and staging run on the same server, each from its own checkout. The website stays on Cloudflare Pages and the database on MongoDB Atlas.
 
 | | Production | Staging |
 |---|---|---|
@@ -43,6 +45,7 @@ Add the key it prints to GitHub under *repository Settings → Deploy keys*, rea
 On the server, create `/srv/e2job/production/server/.env` and `/srv/e2job/staging/server/.env`. Copy every variable from the matching Render service (*Environment*), then:
 
 - add `TRUST_PROXY_HOPS=1` (Caddy is one proxy in front of the API);
+- add `RENDER=true`: neither Render service sets `NODE_ENV`, and several production checks (secure cookies, captcha, Cloudinary course uploads) test `RENDER === "true"`, so this keeps them on;
 - leave out `PORT` (PM2 sets it).
 
 The folders don't exist yet, so first run `bash ~/deploy.sh production` and `bash ~/deploy.sh staging`: each clones its branch and stops at the missing `.env`. Add the two `.env` files, then go on to step 5. Keep them readable only by the `ubuntu` user (`chmod 600`).
