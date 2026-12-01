@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import BrandLogo from "../../components/common/BrandLogo";
 import { useDispatch, useSelector } from "react-redux";
@@ -584,6 +584,8 @@ const Signup = () => {
   // Resume Upload State for Step 4
   const [resumeFile, setResumeFile] = useState(null);
   const [resumeUploading, setResumeUploading] = useState(false);
+  // Lets "Skip for now" cancel a slow AI parse (Gemini can take 20+ s when busy).
+  const resumeAbortRef = useRef(null);
   const [resumeError, setResumeError] = useState("");
   const [resumeSuccess, setResumeSuccess] = useState(false);
   const [parsedSkillsCount, setParsedSkillsCount] = useState(0);
@@ -704,8 +706,11 @@ const Signup = () => {
       formPayload.append("resume", resumeFile);
 
       setResumeUploadStepText("AI reading resume & extracting education, experience and skills...");
+      const controller = new AbortController();
+      resumeAbortRef.current = controller;
       const res = await api.post("/resume/upload-and-parse", formPayload, {
         headers: { "Content-Type": "multipart/form-data" },
+        signal: controller.signal,
       });
 
       if (res.data?.success) {
@@ -722,14 +727,17 @@ const Signup = () => {
         handleSkipToDashboard();
       }
     } catch (err) {
+      if (err.name === "CanceledError") return; // the user skipped; already on the dashboard
       console.error("Resume parsing error:", err);
       setResumeError(err.response?.data?.message || "Resume upload failed. You can skip and proceed to dashboard.");
     } finally {
+      resumeAbortRef.current = null;
       setResumeUploading(false);
     }
   };
 
   const handleSkipToDashboard = () => {
+    resumeAbortRef.current?.abort();
     const targetType = formData.type || "student";
     const dest = getDashboardPath(targetType, { userType: targetType });
     navigate(dest, { replace: true });
@@ -2009,7 +2017,6 @@ const Signup = () => {
                     <button
                       type="button"
                       onClick={handleSkipToDashboard}
-                      disabled={resumeUploading}
                       className="text-xs text-slate-500 hover:text-slate-800 font-medium py-2 cursor-pointer"
                     >
                       Skip for now →

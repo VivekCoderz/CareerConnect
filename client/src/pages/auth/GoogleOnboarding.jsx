@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import { useNavigate ,Link} from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { signOut } from "firebase/auth";
@@ -352,6 +352,8 @@ const GoogleOnboarding = () => {
   // ─── Step 3 Resume Upload & AI Parsing ────────────────────────────────────
   const [resumeFile, setResumeFile] = useState(null);
   const [resumeUploading, setResumeUploading] = useState(false);
+  // Lets "Skip for now" cancel a slow AI parse (Gemini can take 20+ s when busy).
+  const resumeAbortRef = useRef(null);
   const [resumeError, setResumeError] = useState("");
   const [resumeSuccess, setResumeSuccess] = useState(false);
   const [parsedSkillsCount, setParsedSkillsCount] = useState(0);
@@ -389,8 +391,11 @@ const GoogleOnboarding = () => {
       const formPayload = new FormData();
       formPayload.append("resume", resumeFile);
 
+      const controller = new AbortController();
+      resumeAbortRef.current = controller;
       const res = await api.post("/resume/upload-and-parse", formPayload, {
         headers: { "Content-Type": "multipart/form-data" },
+        signal: controller.signal,
       });
 
       if (res.data?.success) {
@@ -414,14 +419,17 @@ const GoogleOnboarding = () => {
         handleSkipToDashboard();
       }
     } catch (err) {
+      if (err.name === "CanceledError") return; // the user skipped; already on the dashboard
       console.error("Resume parsing error:", err);
       handleSkipToDashboard();
     } finally {
+      resumeAbortRef.current = null;
       setResumeUploading(false);
     }
   };
 
   const handleSkipToDashboard = () => {
+    resumeAbortRef.current?.abort();
     const targetType = formData.type || user?.userType || "student";
     const dest = getDashboardPath(targetType, user || { userType: targetType });
     navigate(dest, { replace: true });
@@ -1208,8 +1216,7 @@ const GoogleOnboarding = () => {
                     <button
                       type="button"
                       onClick={handleSkipToDashboard}
-                      disabled={resumeUploading}
-                      className="text-xs text-slate-500 hover:text-slate-800 font-medium py-2"
+                      className="text-xs text-slate-500 hover:text-slate-800 font-medium py-2 cursor-pointer"
                     >
                       Skip for now →
                     </button>
