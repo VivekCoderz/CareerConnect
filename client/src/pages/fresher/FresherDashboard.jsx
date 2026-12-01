@@ -269,6 +269,7 @@ const FresherDashboard = () => {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <FresherSkillDevelopment
               userSkills={skillDev.userSkills}
+              totalSkills={skillDev.totalSkills}
               recommendedSkills={skillDev.recommendedSkills}
               targetRole={targetRoleLabel}
             />
@@ -419,6 +420,7 @@ const FresherDashboard = () => {
           </div>
           <FresherSkillDevelopment
             userSkills={skillDev.userSkills}
+            totalSkills={skillDev.totalSkills}
             recommendedSkills={skillDev.recommendedSkills}
             targetRole={targetRoleLabel}
           />

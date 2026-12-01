@@ -4,6 +4,17 @@ const EmployerProfile = require("../models/EmployerProfile");
 const Company = require("../models/Company");
 const { openListingQuery } = require("../utils/listingExpiry");
 const { isCompanyActive } = require("../utils/employerOwnership");
+const { listPrograms } = require("../services/programCatalog");
+
+// Career programme pages (C12, C13), listed only while the programmes are switched on.
+const programmesOn = () => String(process.env.ENABLE_PROGRAMS || "").toLowerCase() === "true";
+const programmePages = () =>
+  programmesOn()
+    ? [
+        { path: "/programs", changefreq: "weekly", priority: "0.9" },
+        ...listPrograms().map((p) => ({ path: `/programs/${p.slug}`, changefreq: "weekly", priority: "0.8" })),
+      ]
+    : [];
 
 // G02: sitemap of the public pages on the website (docs/launch/domain-e2job.md). Served by
 // the API at /sitemap.xml; client/vercel.json rewrites www.e2job.com/sitemap.xml here.
@@ -84,6 +95,7 @@ exports.getSitemap = async (req, res, next) => {
 
     const entries = [
       ...STATIC_PAGES.map(urlEntry),
+      ...programmePages().map(urlEntry),
       ...jobs.map((j) => urlEntry({ path: `/jobs/${j._id}`, lastmod: j.updatedAt, changefreq: "daily", priority: "0.8" })),
       ...internships.map((i) => urlEntry({ path: `/internships/${i._id}`, lastmod: i.updatedAt, changefreq: "daily", priority: "0.8" })),
       ...companies.map((c) => urlEntry({ path: `/companies/${c._id}`, lastmod: c.updatedAt, changefreq: "weekly", priority: "0.5" })),

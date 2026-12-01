@@ -412,6 +412,25 @@ const skillScoreFor = (targetRole, skillKeys) => {
   return { score: Math.round((have / required.length) * 100), status: "ok" };
 };
 
+/**
+ * Profile strength straight from a saved profile, so the dashboard banner and the profile
+ * page always show the same number.
+ */
+const profileStrengthOf = (profile, user) => {
+  const prefs = toPlain(profile).preferences || {};
+  return profileStrength({
+    preferences: {
+      targetRole: targetRolesOf(prefs)[0] || "",
+      techStack: prefs.techStack || [],
+      jobType: prefs.jobType || "",
+      location: prefs.location || "",
+    },
+    skills: profileSkills(profile),
+    graduationYear: graduationYearOf(profile),
+    resumeUrl: resumeUrlOf(profile, user),
+  });
+};
+
 module.exports = {
   JOB_TYPES,
   ROLE_SKILLS,
@@ -434,5 +453,6 @@ module.exports = {
   resumeUrlOf,
   graduationYearOf,
   profileStrength,
+  profileStrengthOf,
   skillScoreFor,
 };
