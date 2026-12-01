@@ -2,7 +2,10 @@ import { Link } from "react-router-dom";
 import { FEATURES } from "../../config/features";
 
 // Shows only the skills the fresher saved and what the server recommends, never sample data.
-const FresherSkillDevelopment = ({ userSkills = [], recommendedSkills = [], targetRole = "Full Stack Developer" }) => {
+// The server sends up to 10 skills to show; totalSkills is how many the fresher has.
+const FresherSkillDevelopment = ({ userSkills = [], totalSkills, recommendedSkills = [], targetRole = "Full Stack Developer" }) => {
+  const total = Math.max(totalSkills ?? userSkills.length, userSkills.length);
+  const hidden = total - userSkills.length;
 
   return (
     <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-5">
@@ -40,7 +43,7 @@ const FresherSkillDevelopment = ({ userSkills = [], recommendedSkills = [], targ
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold uppercase tracking-wider text-emerald-800 flex items-center gap-1.5">
               <span className="w-2 h-2 rounded-full bg-emerald-500" />
-              Your Skills ({userSkills.length})
+              Your Skills ({total})
             </span>
             <Link
               to="/fresher/profile?step=4"
@@ -62,6 +65,14 @@ const FresherSkillDevelopment = ({ userSkills = [], recommendedSkills = [], targ
                 {skill}
               </span>
             ))}
+            {hidden > 0 && (
+              <Link
+                to="/fresher/profile?step=4"
+                className="inline-flex items-center px-3 py-1.5 rounded-xl bg-white border border-emerald-200 text-emerald-700 text-xs font-semibold hover:bg-emerald-50"
+              >
+                +{hidden} more
+              </Link>
+            )}
             {userSkills.length === 0 && (
               <p className="text-[11px] text-slate-500">
                 You haven't added any skills yet. Add them to your profile to see what to learn next.
