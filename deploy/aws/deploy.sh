@@ -40,7 +40,7 @@ pm2 save
 
 # Fail the deploy if the API doesn't come up with a database connection.
 for _ in $(seq 1 30); do
-  if curl -fsS "http://127.0.0.1:$PORT/health" >/dev/null; then
+  if curl -fsS "http://127.0.0.1:$PORT/health" >/dev/null 2>&1; then
     echo "$ENVIRONMENT is up at $(git rev-parse --short HEAD)."
     exit 0
   fi
