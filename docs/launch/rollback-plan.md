@@ -14,9 +14,20 @@
 | Deploy time | ~1 min (the job fails if `/health` doesn't answer within 60 s) | ~1 min |
 | Rollback | Revert the merge on `main` (auto-deploys), or the manual steps in section 5 | Deployments → ... → **Instant Rollback** (Hobby: previous production deploy) or **Promote** |
 
-## 2. Last known good (before the 6 Oct deploy)
+## 2. Last known good
 
-*(Historical: the 6 Oct deploy ran on Render. For an AWS deploy, note the commit from `git -C /srv/e2job/production rev-parse --short HEAD` on the server, or the last green "Deploy to AWS" run.)*
+### On AWS (since 1 Dec 2026)
+
+A rollback target must be **`bb7af28` or later** (the merge that added `deploy/aws/`, #300). See section 5, step 2.
+
+| | Commit | Deploy |
+|---|---|---|
+| First green AWS deploy | `2b5299e` (#302, docs and quieter deploy health check) | Deploy to AWS run, 1 Dec 2026, 6:22 PM IST |
+| Last known good (API) | `3807442` (#299, fresher dashboard matches; also #297, #298) | Deploy to AWS run, 1 Dec 2026, 9:20 PM IST; CI on `main` green |
+
+Before each production merge, replace the "Last known good" row with the commit then live (`git -C /srv/e2job/production rev-parse --short HEAD` on the server, or the last green "Deploy to AWS" run).
+
+### Before the 6 Oct deploy (historical, on Render)
 
 | | Commit | Deploy |
 |---|---|---|
@@ -72,6 +83,7 @@ Roll back if login, signup, job list or apply is broken and can't be fixed in ~1
    cd server && npm ci --omit=dev && pm2 reload production-api --update-env
    curl -s localhost:5000/health            # must show "OK"
    ```
+   **The last good commit must be `bb7af28` or later** (after the AWS merge on 1 Dec, #300). An older commit has no `deploy/aws/` folder, so after the reset every later production *and* staging deploy fails (both run `/srv/e2job/production/deploy/aws/deploy.sh`), and the next push does not fix it by itself. If that happens, run `git -C /srv/e2job/production fetch origin main && git -C /srv/e2job/production reset --hard origin/main` on the server first.
    This lasts only until the next push to `main`, which deploys `main` again. So revert on `main` (step 1) before anyone merges anything else.
 3. **Vercel:** Deployments → filter Environment: Production → last good deploy → ... → **Instant Rollback** (or **Promote**).
 4. Roll back **both**, so frontend and API match.
