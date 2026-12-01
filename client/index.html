@@ -28,6 +28,34 @@
     <meta name="twitter:title" content="E2Job | Jobs and internships for students and freshers" />
     <meta name="twitter:description" content="Find verified jobs and internships from real employers in India. Apply free, track your applications and get hired." />
     <meta name="twitter:image" content="https://www.e2job.com/og-image.png" />
+    <!-- Brand for search engines: who E2Job is, its logo, and the site search box. -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "https://www.e2job.com/#organization",
+            "name": "E2Job",
+            "url": "https://www.e2job.com/",
+            "logo": "https://www.e2job.com/e2job-logo.png",
+            "email": "support@e2job.com"
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://www.e2job.com/#website",
+            "name": "E2Job",
+            "url": "https://www.e2job.com/",
+            "publisher": { "@id": "https://www.e2job.com/#organization" },
+            "potentialAction": {
+              "@type": "SearchAction",
+              "target": "https://www.e2job.com/jobs?q={search_term_string}",
+              "query-input": "required name=search_term_string"
+            }
+          }
+        ]
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>
