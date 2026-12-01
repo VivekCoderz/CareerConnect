@@ -274,6 +274,8 @@ const FresherProfile = () => {
   const [preferredLocations, setPreferredLocations] = useState([]);
   const [careerGoal, setCareerGoal] = useState("");
   const [activelyLooking, setActivelyLooking] = useState(true);
+  // Same "Profile strength" as the dashboard; null until the profile has loaded.
+  const [profileStrength, setProfileStrength] = useState(null);
 
   // ─── Fetch Existing Profile ───────────────────────────────────────────────
   useEffect(() => {
@@ -281,6 +283,7 @@ const FresherProfile = () => {
       setLoading(true);
       try {
         const res = await getFresherProfile();
+        if (typeof res?.profileStrength === "number") setProfileStrength(res.profileStrength);
         if (res?.profile) {
           const p = res.profile;
           if (p.education && p.education.length > 0) {
@@ -656,6 +659,7 @@ const FresherProfile = () => {
       };
 
       const res = await updateFresherProfile(payload);
+      if (typeof res?.profileStrength === "number") setProfileStrength(res.profileStrength);
       if (res?.profile) {
         dispatch(
           updateUserProfile({
@@ -693,7 +697,6 @@ const FresherProfile = () => {
     );
   }
 
-  const percentComplete = Math.round(((currentStep - 1) / STEPS.length) * 100);
   const currentYear = new Date().getFullYear();
   const goToStep = (stepId) => {
     setCurrentStep(stepId);
@@ -726,7 +729,9 @@ const FresherProfile = () => {
             <span className="font-semibold text-neutral-200">
               Step {currentStep} of {STEPS.length}
             </span>
-            <span className="text-neutral-400">{percentComplete}% complete</span>
+            {profileStrength !== null && (
+              <span className="text-neutral-400">Profile strength {profileStrength}%</span>
+            )}
           </div>
 
           <div className="relative mt-5">

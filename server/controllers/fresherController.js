@@ -15,6 +15,7 @@ const {
   normalizePreferences,
   mirrorPreferencesToLegacy,
   syncPreferencesFromLegacy,
+  profileStrengthOf,
 } = require("../utils/fresherPreferences");
 
 // Skill benchmarks for target roles, shared with the dashboard banner's skill score.
@@ -306,6 +307,8 @@ module.exports.getFresherProfile = async (req, res, next) => {
       success: true,
       profile,
       profileCompletion: completion,
+      // The dashboard's "Profile strength", shown on the profile page too.
+      profileStrength: profileStrengthOf(profile, req.user).percent,
       jobReadiness: readiness,
     });
   } catch (error) {
@@ -418,6 +421,7 @@ module.exports.updateFresherProfile = async (req, res, next) => {
       message: "Fresher profile updated successfully",
       profile,
       profileCompletion: completion,
+      profileStrength: profileStrengthOf(profile, req.user).percent,
       jobReadiness: readiness,
       isProfileComplete: isComplete,
     });

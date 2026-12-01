@@ -11,9 +11,7 @@ const {
   targetRolesUpdate,
   profileSkills,
   skillKeySet,
-  resumeUrlOf,
-  graduationYearOf,
-  profileStrength,
+  profileStrengthOf,
   skillScoreFor,
 } = require("../utils/fresherPreferences");
 const { hasPreferences, scoredJobs, matchCounts, toCard, isMatch } = require("../services/fresherJobMatch");
@@ -65,12 +63,7 @@ module.exports.getDashboardSummary = async (req, res, next) => {
     const preferences = preferencesOf(profile);
     const skills = profileSkills(profile);
 
-    const strength = profileStrength({
-      preferences,
-      skills,
-      graduationYear: graduationYearOf(profile),
-      resumeUrl: resumeUrlOf(profile, user),
-    });
+    const strength = profileStrengthOf(profile, user);
     const skillScore = skillScoreFor(preferences.targetRole, skillKeySet(skills, preferences.techStack));
 
     const [counts, applications] = await Promise.all([
