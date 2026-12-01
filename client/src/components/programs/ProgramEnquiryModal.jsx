@@ -62,13 +62,15 @@ const Field = ({ label, error, children, wide = false }) => (
 
 // C14: the enquiry form, opened by every "Enquire now" on a programme page. It is an
 // enquiry, not an enrolment: no payment; the team calls with trainer, timings and fees.
-export default function ProgramEnquiryModal({ program, onClose }) {
+// sentReference: an enquiry already sent from this browser, shown instead of the form.
+// onSent(reference) lets the page change its "Enquire now" buttons.
+export default function ProgramEnquiryModal({ program, onClose, sentReference = "", onSent }) {
   const { user } = useSelector((state) => state.auth);
   const [form, setForm] = useState(() => fromUser(user));
   const [errors, setErrors] = useState({});
   const [notice, setNotice] = useState("");
   const [sending, setSending] = useState(false);
-  const [reference, setReference] = useState("");
+  const [reference, setReference] = useState(sentReference);
   // Bumped on every rejected submit; the effect below then focuses the first invalid field.
   const [failedSubmits, setFailedSubmits] = useState(0);
   const dialogRef = useRef(null);
@@ -130,6 +132,7 @@ export default function ProgramEnquiryModal({ program, onClose }) {
         captchaToken,
       });
       setReference(data.reference || "");
+      if (data.reference) onSent?.(data.reference);
     } catch (err) {
       const { status, data } = err.response || {};
       if (status === 409) setNotice(data?.message || "You already have an open enquiry for this programme. Our team will call you soon.");

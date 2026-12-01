@@ -8,8 +8,23 @@ import { getProgram } from "../../services/programService";
 import NotFound from "../NotFound";
 import { CAREER_SUPPORT, SHARED_ON_THE_CALL, WHO_ITS_FOR } from "./programFramework";
 import { LEVELS, TRACKS } from "./programList";
+import { SITE_NAME, SITE_URL } from "../../config/site";
+import { toJsonLd } from "../../utils/jobPostingSchema";
 
-const CARD = "rounded-[24px] p-6 sm:p-7 bg-white border border-[#e6ebf5]";
+// schema.org Course for search engines: only what the page itself shows (no fees or dates,
+// which the team shares on the call).
+const courseSchema = (program) => ({
+  "@context": "https://schema.org",
+  "@type": "Course",
+  name: program.title,
+  description: toDescription(program.summary || `${program.title}: a ${program.duration} career programme from ${SITE_NAME}.`),
+  url: `${SITE_URL}/programs/${program.slug}`,
+  provider: { "@type": "Organization", name: SITE_NAME, sameAs: SITE_URL },
+  ...(program.tools?.length ? { teaches: program.tools.join(", ") } : {}),
+  inLanguage: "en-IN",
+});
+
+const CARD ="rounded-[24px] p-6 sm:p-7 bg-white border border-[#e6ebf5]";
 const H2 = "e2h-display m-0 text-xl sm:text-2xl font-bold text-[#0f1f4d]";
 
 // A section with nothing in it (content not written yet, C05) is not shown at all.
@@ -28,15 +43,28 @@ const Bullets = ({ items }) => (
   </ul>
 );
 
-const EnquireButton = ({ onClick, className = "" }) => (
+const EnquireButton = ({ onClick, sent = false, className = "" }) => (
   <button
     type="button"
     onClick={onClick}
-    className={`inline-flex items-center justify-center min-h-[48px] px-7 rounded-[14px] bg-amber-500 text-[#1c1300] text-base font-bold hover:bg-amber-400 ${className}`}
+    className={`inline-flex items-center justify-center min-h-[48px] px-7 rounded-[14px] text-base font-bold ${
+      sent ? "bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100" : "bg-amber-500 text-[#1c1300] hover:bg-amber-400"
+    } ${className}`}
   >
-    Enquire now
+    {sent ? "Enquiry sent ✓" : "Enquire now"}
   </button>
 );
+
+// The reference of an enquiry sent from this browser, per programme, so the page shows
+// "Enquiry sent" instead of inviting a duplicate (the API refuses a second open enquiry).
+const sentKey = (slug) => `e2job:programEnquiry:${slug}`;
+const readSent = (slug) => {
+  try {
+    return window.localStorage.getItem(sentKey(slug)) || "";
+  } catch {
+    return "";
+  }
+};
 
 // C13: one career programme, read from GET /api/programs/:slug (C09). Fees, trainer and
 // timings are never shown: the team shares them on the call after an enquiry.
@@ -46,6 +74,19 @@ export default function ProgramDetailPage() {
   const [result, setResult] = useState({ slug: null, program: null, status: "loading" });
   const [heroOut, setHeroOut] = useState(false);
   const [enquiryOpen, setEnquiryOpen] = useState(false);
+  const [sent, setSent] = useState({ slug: null, reference: "" });
+  const sentReference = sent.slug === slug ? sent.reference : readSent(slug);
+  const markSent = useCallback(
+    (reference) => {
+      setSent({ slug, reference });
+      try {
+        window.localStorage.setItem(sentKey(slug), reference);
+      } catch {
+        // Private mode or blocked storage: the button changes for this visit only.
+      }
+    },
+    [slug]
+  );
   const heroRef = useRef(null);
   const openEnquiry = () => setEnquiryOpen(true);
   const closeEnquiry = useCallback(() => setEnquiryOpen(false), []);
@@ -114,6 +155,7 @@ export default function ProgramDetailPage() {
 
   return (
     <ProgramsShell>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: toJsonLd(courseSchema(program)) }} />
       {/* Hero */}
       <section className="relative overflow-hidden">
         <div className="e2h-mesh e2h-m1" aria-hidden="true" />
@@ -135,7 +177,7 @@ export default function ProgramDetailPage() {
             <li className="px-3 py-1.5 rounded-full bg-white border border-slate-200 text-slate-700">Levels: {LEVELS.join(" · ")}</li>
           </ul>
           <div className="flex flex-wrap items-center gap-3">
-            <EnquireButton onClick={openEnquiry} />
+            <EnquireButton onClick={openEnquiry} sent={Boolean(sentReference)} />
             <span className="text-sm text-slate-500">{SHARED_ON_THE_CALL}</span>
           </div>
         </div>
@@ -236,11 +278,11 @@ export default function ProgramDetailPage() {
         <section className="rounded-[28px] bg-[#0f1f4d] text-white px-6 py-10 sm:px-10 flex flex-col gap-3">
           <h2 className="e2h-display m-0 text-2xl sm:text-3xl font-bold">Interested in {program.title}?</h2>
           <p className="m-0 text-indigo-200">{SHARED_ON_THE_CALL}</p>
-          <EnquireButton onClick={openEnquiry} className="self-start" />
+          <EnquireButton onClick={openEnquiry} sent={Boolean(sentReference)} className="self-start" />
         </section>
       </div>
 
-      {enquiryOpen && <ProgramEnquiryModal program={program} onClose={closeEnquiry} />}
+      {enquiryOpen && <ProgramEnquiryModal program={program} onClose={closeEnquiry} sentReference={sentReference} onSent={markSent} />}
 
       {/* Sticky enquiry bar: always on phones, on wider screens once the hero has scrolled away */}
       <div
@@ -252,7 +294,7 @@ export default function ProgramDetailPage() {
             <p className="m-0 font-bold text-slate-900 truncate">{program.title}</p>
             <p className="m-0 text-xs text-slate-500">{program.duration} · Live classes</p>
           </div>
-          <EnquireButton onClick={openEnquiry} className="shrink-0" />
+          <EnquireButton onClick={openEnquiry} sent={Boolean(sentReference)} className="shrink-0" />
         </div>
       </div>
     </ProgramsShell>

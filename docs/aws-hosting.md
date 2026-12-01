@@ -2,7 +2,7 @@
 
 Live since 1 Dec 2026: instance `e2job-api`, static IP `65.2.230.125`, Mumbai (ap-south-1a), 2 GB plan at a fixed $12 a month (plus 18% GST). Automatic snapshots are off to keep the bill at $12, and a $12 monthly budget alert emails Ram Mohan sir and Vivek. The bill is paid by card AutoPay.
 
-The API moved from Render to this server (agreed by Ram Mohan sir on 1 Dec 2026). Production and staging run on the same server, each from its own checkout. The website stays on Cloudflare Pages and the database on MongoDB Atlas.
+The API moved from Render to this server (agreed by Ram Mohan sir on 1 Dec 2026). Production and staging run on the same server, each from its own checkout. The website stays where it was (production www.e2job.com on Vercel, staging on Cloudflare) and the database on MongoDB Atlas.
 
 | | Production | Staging |
 |---|---|---|
@@ -88,7 +88,7 @@ Pushes to `main` then deploy production and pushes to `hardening` deploy staging
 
 ### 8. Retire Render
 
-Once both domains have answered from AWS for a day, turn off auto-deploy on the Render services and suspend them. Delete them after a week. To roll back before then, resume the Render service and point the DNS record back to its onrender.com hostname.
+The Render workspace was already suspended for an unpaid invoice when the API moved (1 Dec 2026), so Render is not a fallback. Delete the Render services once the invoice question is settled. For rolling back a bad deploy on AWS, see section 5 of [launch/rollback-plan.md](launch/rollback-plan.md).
 
 ## Day to day
 

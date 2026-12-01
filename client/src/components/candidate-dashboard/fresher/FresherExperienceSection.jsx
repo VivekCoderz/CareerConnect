@@ -4,7 +4,7 @@ const FresherExperienceSection = ({ experienceSummary = {}, profile = {} }) => {
   const projectsCount = experienceSummary.projectsCount ?? profile?.projects?.length ?? 0;
   const internshipsCount = experienceSummary.internshipsCount ?? profile?.internships?.length ?? 0;
   const certificationsCount = experienceSummary.certificationsCount ?? profile?.certifications?.length ?? 0;
-  const skillsCount = experienceSummary.skillsCount ?? 8;
+  const skillsCount = experienceSummary.skillsCount ?? 0;
 
   const latestProject = experienceSummary.latestProject || profile?.projects?.[0];
   const latestInternship = experienceSummary.latestInternship || profile?.internships?.[0];
