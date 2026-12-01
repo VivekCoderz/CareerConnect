@@ -1,0 +1,12 @@
+# Caddy on the AWS Lightsail server (docs/aws-hosting.md). Caddy gets and renews the
+# HTTPS certificates itself and passes WebSocket (Socket.IO) traffic through.
+# Both DNS records must point straight at the server (Cloudflare "DNS only", grey cloud),
+# and the API needs TRUST_PROXY_HOPS=1 so it reads the client IP Caddy forwards.
+
+api.e2job.com {
+	reverse_proxy 127.0.0.1:5000
+}
+
+api-staging.e2job.com {
+	reverse_proxy 127.0.0.1:5100
+}
