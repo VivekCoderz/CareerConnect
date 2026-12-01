@@ -235,14 +235,13 @@ const AdminUsers = () => {
               <span className="text-[11px] font-medium text-slate-400">Show:</span>
               <select
                 value={limit}
-                onChange={(e) => setLimit(e.target.value === "all" ? "all" : Number(e.target.value))}
+                onChange={(e) => setLimit(Number(e.target.value))}
                 className="px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl text-slate-700 outline-none cursor-pointer hover:bg-slate-100 font-semibold"
               >
                 <option value={10}>10 per page</option>
                 <option value={25}>25 per page</option>
                 <option value={50}>50 per page</option>
                 <option value={100}>100 per page</option>
-                <option value="all">All Records</option>
               </select>
             </div>
           </div>

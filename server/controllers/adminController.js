@@ -1931,7 +1931,8 @@ exports.getAdminUsers = async (req, res, next) => {
 
     const query = andConditions.length > 0 ? { $and: andConditions } : {};
 
-    const parsedLimit = limit === "all" ? 1000 : Math.min(Math.max(Number(limit) || 25, 1), 200);
+    // H12: admin lists are paged, at most 100 rows a page ("all" is no longer accepted).
+    const parsedLimit = Math.min(Math.max(Number(limit) || 25, 1), 100);
     const parsedPage = Math.max(Number(page) || 1, 1);
     const skip = (parsedPage - 1) * parsedLimit;
 
