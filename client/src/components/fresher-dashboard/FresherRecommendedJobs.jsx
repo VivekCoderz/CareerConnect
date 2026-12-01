@@ -62,7 +62,9 @@ const JobCard = ({ job, isApplied, isSaved, onToggleSave, onApply }) => {
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="min-w-0">
               <h3 className="text-sm font-semibold leading-snug text-slate-900">
-                <OpportunityTitleLink item={job} type="Job">{job.title}</OpportunityTitleLink>
+                <OpportunityTitleLink item={job} type={job.opportunityType === "Internship" ? "Internship" : "Job"}>
+                  {job.title}
+                </OpportunityTitleLink>
               </h3>
               {job.company && <p className="text-xs text-slate-600">{job.company}</p>}
             </div>
@@ -168,6 +170,8 @@ const FresherRecommendedJobs = ({ refreshKey = 0, appliedJobIds = new Set(), onA
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(false);
   const [noPreferences, setNoPreferences] = useState(false);
+  // Nothing fits the fresher's job type and location, so the list shows the closest matches.
+  const [relaxed, setRelaxed] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState("");
@@ -186,6 +190,7 @@ const FresherRecommendedJobs = ({ refreshKey = 0, appliedJobIds = new Set(), onA
         setPage(nextPage);
         setHasMore(Boolean(data.hasMore));
         setNoPreferences(Boolean(data.noPreferences));
+        setRelaxed(Boolean(data.relaxed));
         setError("");
       })
       .catch(() => {
@@ -258,7 +263,8 @@ const FresherRecommendedJobs = ({ refreshKey = 0, appliedJobIds = new Set(), onA
         ))}
       </div>
 
-      {loading ? (
+      {/* Skeletons only on the first load; a chip change keeps the old cards, dimmed. */}
+      {loading && jobs.length === 0 ? (
         <div className="grid grid-cols-1 gap-3">
           {[0, 1, 2].map((i) => <JobCardSkeleton key={i} />)}
         </div>
@@ -288,7 +294,15 @@ const FresherRecommendedJobs = ({ refreshKey = 0, appliedJobIds = new Set(), onA
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-1 gap-3">
+          {relaxed && (
+            <p className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900">
+              Aapki job type aur location se exact match nahi mila. Ye sabse close matches hain.
+            </p>
+          )}
+          <div
+            className={`grid grid-cols-1 gap-3 transition-opacity ${loading ? "pointer-events-none opacity-50" : ""}`}
+            aria-busy={loading}
+          >
             {jobs.map((job) => (
               <JobCard
                 key={job.id}
