@@ -67,9 +67,26 @@ describe("GET /sitemap.xml (G02)", () => {
     expect(res.headers["cache-control"]).toMatch(/max-age=3600/);
   });
 
-  it("is public and returns the static pages on an empty database", async () => {
+  it("is public and returns the static and programme pages on an empty database", async () => {
     const res = await request(app).get("/sitemap.xml");
     expect(res.status).toBe(200);
-    expect((res.text.match(/<url>/g) || []).length).toBe(6);
+    // 6 static pages, /programs and the 5 launch programmes (ENABLE_PROGRAMS is on in tests).
+    expect((res.text.match(/<url>/g) || []).length).toBe(12);
+    expect(res.text).toContain("<loc>https://www.e2job.com/programs</loc>");
+    expect(res.text).toContain("<loc>https://www.e2job.com/programs/full-stack-web-development</loc>");
+  });
+
+  it("leaves the programme pages out while the programmes are switched off", async () => {
+    const previous = process.env.ENABLE_PROGRAMS;
+    process.env.ENABLE_PROGRAMS = "false";
+    clearSitemapCache();
+    try {
+      const res = await request(app).get("/sitemap.xml");
+      expect((res.text.match(/<url>/g) || []).length).toBe(6);
+      expect(res.text).not.toContain("/programs");
+    } finally {
+      process.env.ENABLE_PROGRAMS = previous;
+      clearSitemapCache();
+    }
   });
 });
