@@ -59,3 +59,45 @@ Existing pending OTPs are invalid after the schema change; users must request a 
 - CORS: confirmed `CLIENT_URL` on Render = `https://careerconnect-v1.vercel.app` (Google login was blocked until this was fixed).
 - Verified after deploy: `/health` OK, email login OK, Google login OK, OTP email OK.
 - Team: anyone using the production database locally needs the new `MONGODB_URI` in their `server/.env`, shared privately.
+
+## Database network access: decision (25 Nov 2026, Imran; updated 1 Dec 2026 for AWS)
+
+**Today:** Atlas *Network Access* allows `0.0.0.0/0`, so anyone who has the connection string can connect from anywhere. The password is the only barrier, and the string has leaked once already (Z03 above).
+
+**Since 1 Dec 2026** the API runs on AWS Lightsail with the static IP `65.2.230.125` ([aws-hosting.md](aws-hosting.md)). That IP belongs only to us, so the Atlas access list can name it exactly. The first version of this decision (25 Nov) was written for Render, where only shared outbound ranges or $125/month dedicated IPs were possible; those options no longer apply.
+
+**What connects to Atlas:**
+
+| Client | Runs on | Database |
+|---|---|---|
+| API (web), PM2 `production-api` | AWS Lightsail, `65.2.230.125` | production (Atlas Free, M0) |
+| Worker (#261), PM2 `production-worker` | same server | production |
+| Staging API and worker | same server | staging (separate Atlas project, M0) |
+| Nightly backup (`mongodb-backup.yml`) | GitHub Actions runner | production |
+| Staging refresh (`staging-refresh.yml`) | GitHub Actions runner | staging |
+
+### Options (per month; ₹96 per US$1)
+
+| Option | Cost | Result | Problem |
+|---|---|---|---|
+| A. Keep `0.0.0.0/0` | $0 | nothing changes | A leaked string works from anywhere. |
+| **B. The server's static IP in the Atlas access list** | **$0** | Only our server (plus short-lived CI and developer entries) can connect. | If the static IP is ever released or the server is rebuilt on a new IP, the API loses the database until the list is updated. |
+| C. Private networking (Atlas private endpoint or VPC peering) | M10 ≈ $57–60 (≈ ₹5,500–5,800) plus AWS networking | Database not reachable from the internet at all | Needs a dedicated M10+ cluster (Free and Flex support only IP access lists) and an AWS VPC peered with Lightsail. Not worth it at our size yet. |
+
+Sources: [Atlas IP access list](https://www.mongodb.com/docs/atlas/security/ip-access-list/), [Atlas private endpoints](https://www.mongodb.com/docs/atlas/security-private-endpoint/), [Atlas pricing](https://www.mongodb.com/pricing). Prices checked 25 Nov 2026.
+
+### Decision
+
+**Option B now; option C when we move to M10.** B removes "anyone on the internet" for free with an IP only we use, and the database user password stays the second barrier.
+
+### Steps (Imran prepares, the Atlas owner applies)
+
+1. In Atlas, **production project → Network Access**: add `65.2.230.125/32` with the comment `AWS Lightsail e2job-api`. Do the same in the **staging project** (staging runs on the same server).
+2. GitHub Actions: create an Atlas API key per project with *Project Network Access Manager* only, saved as repository secrets. At the start of `mongodb-backup.yml` and `staging-refresh.yml`, add the runner's IP for one hour: `atlas accessLists create --currentIp --deleteAfter <now + 1 h> --comment "GitHub Actions <run id>"`. Delete it again at the end of the job (`if: always()`). This must be merged **before** step 4, or the nightly backup fails.
+3. Developers who need the production database add their own IP temporarily the same way, with `--deleteAfter`, never `0.0.0.0/0`.
+4. Then remove `0.0.0.0/0` from both projects. Check right away: `https://api.e2job.com/health` and `https://api-staging.e2job.com/health`, a login, `pm2 logs production-worker` on the server, and a manual run of both workflows.
+5. Rollback: add `0.0.0.0/0` back (one click). Nothing else changes.
+
+**Keep in mind:** never release or detach the Lightsail static IP. If the server is rebuilt, attach the same static IP to the new instance; if the IP ever changes, update the Atlas access list in both projects first.
+
+**Revisit** when moving to M10 (then use a private endpoint or peering and drop the public access list), or if the database starts holding data that needs more than a password and an IP allow-list.
