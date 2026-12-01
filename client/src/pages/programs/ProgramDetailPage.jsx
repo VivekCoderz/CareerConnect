@@ -8,8 +8,23 @@ import { getProgram } from "../../services/programService";
 import NotFound from "../NotFound";
 import { CAREER_SUPPORT, SHARED_ON_THE_CALL, WHO_ITS_FOR } from "./programFramework";
 import { LEVELS, TRACKS } from "./programList";
+import { SITE_NAME, SITE_URL } from "../../config/site";
+import { toJsonLd } from "../../utils/jobPostingSchema";
 
-const CARD = "rounded-[24px] p-6 sm:p-7 bg-white border border-[#e6ebf5]";
+// schema.org Course for search engines: only what the page itself shows (no fees or dates,
+// which the team shares on the call).
+const courseSchema = (program) => ({
+  "@context": "https://schema.org",
+  "@type": "Course",
+  name: program.title,
+  description: toDescription(program.summary || `${program.title}: a ${program.duration} career programme from ${SITE_NAME}.`),
+  url: `${SITE_URL}/programs/${program.slug}`,
+  provider: { "@type": "Organization", name: SITE_NAME, sameAs: SITE_URL },
+  ...(program.tools?.length ? { teaches: program.tools.join(", ") } : {}),
+  inLanguage: "en-IN",
+});
+
+const CARD ="rounded-[24px] p-6 sm:p-7 bg-white border border-[#e6ebf5]";
 const H2 = "e2h-display m-0 text-xl sm:text-2xl font-bold text-[#0f1f4d]";
 
 // A section with nothing in it (content not written yet, C05) is not shown at all.
@@ -140,6 +155,7 @@ export default function ProgramDetailPage() {
 
   return (
     <ProgramsShell>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: toJsonLd(courseSchema(program)) }} />
       {/* Hero */}
       <section className="relative overflow-hidden">
         <div className="e2h-mesh e2h-m1" aria-hidden="true" />
