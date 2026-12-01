@@ -9,7 +9,7 @@ const ProfessionalProfile = require("../../models/ProfessionalProfile");
 const { createUserWithToken, createEmployerWithToken } = require("../helpers/createTestUser");
 const { createTestJob } = require("../helpers/createTestJob");
 
-const as = (token, path) => request(app).get(path).set("Authorization", `Bearer ${token}`);
+const as = (token, path) => request(app).get(path).set("Cookie", `token=${token}`);
 const ids = (res) => res.body.candidates.map((c) => String(c._id));
 
 let seq = 0;
