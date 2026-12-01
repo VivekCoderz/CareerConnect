@@ -1,0 +1,45 @@
+name: Deploy to AWS
+
+# Deploys the API to the AWS Lightsail server (docs/aws-hosting.md):
+# main -> production, hardening -> staging. Does nothing until the repository variable
+# AWS_DEPLOY_ENABLED is "true", so it can merge before the server exists.
+
+on:
+  push:
+    branches:
+      - main
+      - hardening
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Environment to deploy
+        type: choice
+        options:
+          - production
+          - staging
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    if: vars.AWS_DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      TARGET: ${{ inputs.environment || (github.ref_name == 'main' && 'production' || 'staging') }}
+    concurrency:
+      group: deploy-aws-${{ inputs.environment || github.ref_name }}
+      cancel-in-progress: false
+    steps:
+      - name: Deploy over SSH
+        env:
+          SSH_KEY: ${{ secrets.AWS_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.AWS_KNOWN_HOSTS }}
+          HOST: ${{ secrets.AWS_HOST }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/deploy_key ~/.ssh/known_hosts
+          ssh -i ~/.ssh/deploy_key "ubuntu@$HOST" "bash /srv/e2job/production/deploy/aws/deploy.sh $TARGET"
