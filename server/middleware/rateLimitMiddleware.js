@@ -1,4 +1,16 @@
 const { rateLimit, ipKeyGenerator, MemoryStore } = require("express-rate-limit");
+const { MongoRateLimitStore } = require("../utils/mongoRateLimitStore");
+
+/**
+ * Counters live in MongoDB, so a limit survives an API restart or deploy (we run one API
+ * process, so that, not sharing across instances, is the gain today). Used only for the
+ * security limits (login, OTP, password reset, AI), which see little traffic: every counted
+ * request is one database write, and the free M0 cluster allows about 100 operations a
+ * second. If the database is down or slow the request is let through within 500 ms (see
+ * utils/mongoRateLimitStore.js); /health already reports a database outage.
+ * @param {string} name - unique per limiter
+ */
+const sharedStore = (name) => ({ store: new MongoRateLimitStore(name), passOnStoreError: true });
 
 /**
  * Helper to get clean, normalized client IP using express-rate-limit's ipKeyGenerator
@@ -36,6 +48,8 @@ const commonRateLimitOptions = {
  * Default: 300 requests / 15 minutes per IP (RATE_LIMIT_GLOBAL_MAX)
  * Skips OPTIONS preflights and health check routes
  */
+// In memory: it runs on every API request, which would be one database write each (see
+// sharedStore). A restart resets it, which is fine for a broad flood limit.
 const globalLimiter = rateLimit({
   ...commonRateLimitOptions,
   windowMs: 15 * 60 * 1000,
@@ -58,6 +72,7 @@ const globalLimiter = rateLimit({
  * Default: 5 requests / 15 minutes per IP + normalized email/phone (RATE_LIMIT_OTP_SEND_MAX)
  */
 const otpSendLimiter = rateLimit({
+  ...sharedStore("otp-send"),
   ...commonRateLimitOptions,
   windowMs: 15 * 60 * 1000,
   max: () => getLimitMax("RATE_LIMIT_OTP_SEND_MAX", 5),
@@ -81,6 +96,7 @@ const otpSendLimiter = rateLimit({
  * Default: 10 requests / 15 minutes per IP + normalized email/phone (RATE_LIMIT_OTP_VERIFY_MAX)
  */
 const otpVerifyLimiter = rateLimit({
+  ...sharedStore("otp-verify"),
   ...commonRateLimitOptions,
   windowMs: 15 * 60 * 1000,
   max: () => getLimitMax("RATE_LIMIT_OTP_VERIFY_MAX", 10),
@@ -105,6 +121,7 @@ const otpVerifyLimiter = rateLimit({
  * Key: user:<req.user._id> when logged in, otherwise ip:<ip>
  */
 const aiResumeLimiter = rateLimit({
+  ...sharedStore("ai"),
   ...commonRateLimitOptions,
   windowMs: 60 * 60 * 1000,
   max: () => getLimitMax("RATE_LIMIT_AI_MAX", 20),
@@ -122,9 +139,10 @@ const aiResumeLimiter = rateLimit({
  * Daily AI quota, shared by every Gemini-backed feature (resume parse, tailor,
  * generate, ATS optimize, AI assistant) so the free Gemini tier lasts the day.
  * Default: 40 AI actions / 24 hours per user (RATE_LIMIT_AI_DAILY_MAX)
- * The count is kept in memory, so it resets when the server restarts.
+ * The count is kept in MongoDB, so it holds across instances and restarts.
  */
 const aiDailyLimiter = rateLimit({
+  ...sharedStore("ai-daily"),
   ...commonRateLimitOptions,
   windowMs: 24 * 60 * 60 * 1000,
   max: () => getLimitMax("RATE_LIMIT_AI_DAILY_MAX", 40),
@@ -143,6 +161,7 @@ const aiDailyLimiter = rateLimit({
  * Live Internships Aggregator Limiter
  * Default: 60 requests / 1 minute per IP (RATE_LIMIT_LIVE_MAX)
  */
+// In memory: a public, high-traffic read limit; a restart resetting it is harmless.
 const internshipsLiveLimiter = rateLimit({
   ...commonRateLimitOptions,
   windowMs: 1 * 60 * 1000,
@@ -154,6 +173,7 @@ const internshipsLiveLimiter = rateLimit({
  * Login Rate Limiter (Preserved with standardHeaders draft-7)
  */
 const loginLimiter = rateLimit({
+  ...sharedStore("login"),
   windowMs: 1 * 60 * 1000,
   max: 10,
   standardHeaders: "draft-7",
@@ -174,6 +194,7 @@ const loginLimiter = rateLimit({
  * Password Reset Limiter (Preserved with standardHeaders draft-7)
  */
 const passwordResetLimiter = rateLimit({
+  ...sharedStore("password-reset"),
   windowMs: 24 * 60 * 60 * 1000,
   max: 3,
   standardHeaders: "draft-7",
@@ -199,6 +220,8 @@ const passwordResetLimiter = rateLimit({
  * Programme Enquiry Limiter (C10)
  * Default: 5 enquiries / hour per IP (RATE_LIMIT_PROGRAM_ENQUIRY_MAX). Runs before reCAPTCHA
  * so a flood never reaches Google. The store is exported so tests can reset it.
+ * In memory on purpose: it is a spam brake in front of reCAPTCHA, not a security limit, so
+ * losing the count on a restart costs little, and a public form shouldn't add database writes.
  */
 const programEnquiryStore = new MemoryStore();
 const programEnquiryLimiter = rateLimit({
