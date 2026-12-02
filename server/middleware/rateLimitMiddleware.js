@@ -2,9 +2,12 @@ const { rateLimit, ipKeyGenerator, MemoryStore } = require("express-rate-limit")
 const { MongoRateLimitStore } = require("../utils/mongoRateLimitStore");
 
 /**
- * Counters live in MongoDB, so each limit holds across all web instances. If the database
- * can't be reached the request is let through (and the error logged) instead of failing
- * every API call; /health already reports a database outage.
+ * Counters live in MongoDB, so a limit survives an API restart or deploy (we run one API
+ * process, so that, not sharing across instances, is the gain today). Used only for the
+ * security limits (login, OTP, password reset, AI), which see little traffic: every counted
+ * request is one database write, and the free M0 cluster allows about 100 operations a
+ * second. If the database is down or slow the request is let through within 500 ms (see
+ * utils/mongoRateLimitStore.js); /health already reports a database outage.
  * @param {string} name - unique per limiter
  */
 const sharedStore = (name) => ({ store: new MongoRateLimitStore(name), passOnStoreError: true });
@@ -45,8 +48,9 @@ const commonRateLimitOptions = {
  * Default: 300 requests / 15 minutes per IP (RATE_LIMIT_GLOBAL_MAX)
  * Skips OPTIONS preflights and health check routes
  */
+// In memory: it runs on every API request, which would be one database write each (see
+// sharedStore). A restart resets it, which is fine for a broad flood limit.
 const globalLimiter = rateLimit({
-  ...sharedStore("global"),
   ...commonRateLimitOptions,
   windowMs: 15 * 60 * 1000,
   max: () => getLimitMax("RATE_LIMIT_GLOBAL_MAX", 300),
@@ -157,8 +161,8 @@ const aiDailyLimiter = rateLimit({
  * Live Internships Aggregator Limiter
  * Default: 60 requests / 1 minute per IP (RATE_LIMIT_LIVE_MAX)
  */
+// In memory: a public, high-traffic read limit; a restart resetting it is harmless.
 const internshipsLiveLimiter = rateLimit({
-  ...sharedStore("internships-live"),
   ...commonRateLimitOptions,
   windowMs: 1 * 60 * 1000,
   max: () => getLimitMax("RATE_LIMIT_LIVE_MAX", 60),
@@ -216,6 +220,8 @@ const passwordResetLimiter = rateLimit({
  * Programme Enquiry Limiter (C10)
  * Default: 5 enquiries / hour per IP (RATE_LIMIT_PROGRAM_ENQUIRY_MAX). Runs before reCAPTCHA
  * so a flood never reaches Google. The store is exported so tests can reset it.
+ * In memory on purpose: it is a spam brake in front of reCAPTCHA, not a security limit, so
+ * losing the count on a restart costs little, and a public form shouldn't add database writes.
  */
 const programEnquiryStore = new MemoryStore();
 const programEnquiryLimiter = rateLimit({
